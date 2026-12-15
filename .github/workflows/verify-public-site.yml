@@ -9,32 +9,34 @@ jobs:
     if: github.repository == 'seenahabibi-del/delta-dispatch-website'
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [pages, type, regular, medium, bold, wind, surgery, server, brief]
     steps:
-      - name: Check that the release matches after rewriting the asset filenames
+      - name: Export verified public assets as Git blob records for the static site
         shell: python
         run: |
-          import hashlib, urllib.request, re
-          from html.parser import HTMLParser
-          host='https://delta-dispatch-infrastructure.seena-habibi.chatgpt.site/'
-          class Audit(HTMLParser):
-              def handle_starttag(self,tag,attrs):
-                  attr=dict(attrs)
-                  if tag in ['script','iframe','style','base','noscript']:
-                      print(tag, sorted(attr), str(attr.get('src','')).split('?')[0][:70])
-          files={"index.html":"ee75ebc876401283771672f7ed123586e7594661adf6d7148ddefc0c9ff23b45","power.html":"fabb1f0a04bfcffe5eb47a166acc0e6ca71ff03626cada7b7131bc92b247c613","data-centres.html":"63ed9ec51958998e17f69572559adfb032875c201ae2ecfa45e4e1901c63c356","training-data.html":"231d76e340d0e0daf0676f9942eb64199cf8c1d5b582d4d6a3d6ffdd04dae60e","site-information.html":"1ac456ff0d6ca2f90e6ef7694a88022d7f9921f034bf3d1705214536efe33f9c","style.css":"09f3cb29c7026e8a6c21360d712ce59514374659a68c6dd404e069b83a60b6c2","site.js":"a21b6224dad690b0c5ed5fbf47fec8d090d76a102d522cc43505faa4ba61612d","assets/mark.svg":"1aa17a0202090800da76a9dc37144373e058d337af5cffa87f0c38308d3df068","assets/Inter-Regular.woff2":"e53a2c55beffd9497b6a5733561d7b7a02cb2a5ac761413f3e23dea165c5a9c2","assets/Inter-Medium.woff2":"6193ca4d6b48466057c9dd4bb01b6283a6131beaf5f3a99675ce04f31bec4617","assets/Inter-SemiBold.woff2":"7599658b1e25d14ccb6caab681aa011c175cbf68021bcc0eb0ccdc14dbf4afb4","assets/LICENSE-Inter.txt":"781ffde332be9bdb6ccc527e6ccd6d6a586f3960c2d598b5580b8c7d1ae53d66","assets/moor.webp":"8e0097af718ce13b0a158ce3a3e9519963d0e08a2f083837a9e58b087fbbcd97","assets/clinical.webp":"0de6f8c9d341fd8809fbe390c720f8ae6c52046235c226b6e001049ad20948d4","assets/compute.webp":"e35deaf8f4ee44662b59c9d112c78fba7e84de15b899218c33261751396a9885","assets/Delta-Dispatch-Surgical-Data.pdf":"2b127f5907738086c5a2d074ea3624ae6ff8a11ebfa6985c9f0978c037f71559"}
-          for name in ('index.html','power.html','training-data.html','assets/LICENSE-Inter.txt','style.css'):
-              with urllib.request.urlopen(host+('' if name=='index.html' else name),timeout=20) as f:
-                  b=f.read(100000)
-                  print(name,len(b),f.headers.get('Content-Type'),hashlib.sha256(b).hexdigest()==files[name])
-                  data=b.decode()
-                  if name.endswith('.html'):
-                      Audit().feed(data)
-                      print('html',data.find('<!doctype html>'),data.find('</html>'),'title',data.find('<title>'),'main',data.find('<main id="main">'),data.find('</main>'))
-                      print('structure',re.sub(r'[^<>]+','',data[:1800])[:120])
-                  if name.endswith('.txt'):
-                      print('font notice',data[:180],data[-95:])
-                  if name.endswith('.css'):
-                      for fname, digest in files.items():
-                          if fname.endswith('.woff2'):
-                              data=data.replace(fname,fname[:-6]+'-'+digest[:9]+'.woff2')
-                      print('font paths updated',hashlib.sha256(data.encode()).hexdigest()[:9],len(data.encode()))
+          import hashlib, urllib.request, re, base64
+          host = 'https://delta-dispatch-infrastructure.seena-habibi.chatgpt.site/'
+          hashes = {"index.html":"ee75ebc876401283771672f7ed123586e7594661adf6d7148ddefc0c9ff23b45","power.html":"fabb1f0a04bfcffe5eb47a166acc0e6ca71ff03626cada7b7131bc92b247c613","data-centres.html":"63ed9ec51958998e17f69572559adfb032875c201ae2ecfa45e4e1901c63c356","training-data.html":"231d76e340d0e0daf0676f9942eb64199cf8c1d5b582d4d6a3d6ffdd04dae60e","site-information.html":"1ac456ff0d6ca2f90e6ef7694a88022d7f9921f034bf3d1705214536efe33f9c","style.css":"09f3cb29c7026e8a6c21360d712ce59514374659a68c6dd404e069b83a60b6c2","site.js":"a21b6224dad690b0c5ed5fbf47fec8d090d76a102d522cc43505faa4ba61612d","assets/mark.svg":"1aa17a0202090800da76a9dc37144373e058d337af5cffa87f0c38308d3df068","assets/Inter-Regular.woff2":"e53a2c55beffd9497b6a5733561d7b7a02cb2a5ac761413f3e23dea165c5a9c2","assets/Inter-Medium.woff2":"6193ca4d6b48466057c9dd4bb01b6283a6131beaf5f3a99675ce04f31bec4617","assets/Inter-SemiBold.woff2":"7599658b1e25d14ccb6caab681aa011c175cbf68021bcc0eb0ccdc14dbf4afb4","assets/LICENSE-Inter.txt":"781ffde332be9bdb6ccc527e6ccd6d6a586f3960c2d598b5580b8c7d1ae53d66","assets/moor.webp":"8e0097af718ce13b0a158ce3a3e9519963d0e08a2f083837a9e58b087fbbcd97","assets/clinical.webp":"0de6f8c9d341fd8809fbe390c720f8ae6c52046235c226b6e001049ad20948d4","assets/compute.webp":"e35deaf8f4ee44662b59c9d112c78fba7e84de15b899218c33261751396a9885","assets/Delta-Dispatch-Surgical-Data.pdf":"2b127f5907738086c5a2d074ea3624ae6ff8a11ebfa6985c9f0978c037f71559"}
+          groups = {'pages':[x for x in hashes if x.endswith('.html')], 'type':['style.css','site.js','assets/mark.svg','assets/LICENSE-Inter.txt'], 'regular':['assets/Inter-Regular.woff2'], 'medium':['assets/Inter-Medium.woff2'], 'bold':['assets/Inter-SemiBold.woff2'],'wind':['assets/moor.webp'],'surgery':['assets/clinical.webp'],'server':['assets/compute.webp'],'brief':['assets/Delta-Dispatch-Surgical-Data.pdf']}
+          expected = {"index.html":"Power to run AI.","power.html":"A use for power the grid","data-centres.html":"Power at the hours that matter.","training-data.html":"The right view for the task.","site-information.html":"Privacy and site information","style.css":"894338cf3","site.js":"a21b6224d","assets/mark.svg":"1aa17a020","assets/Inter-Regular.woff2":"e53a2c55b","assets/Inter-Medium.woff2":"6193ca4d6","assets/Inter-SemiBold.woff2":"7599658b1","assets/LICENSE-Inter.txt":"SIL OPEN FONT LICENSE","assets/moor.webp":"8e0097af7","assets/clinical.webp":"0de6f8c9d","assets/compute.webp":"e35deaf8f","assets/Delta-Dispatch-Surgical-Data.pdf":"%PDF-"}
+          for name in groups['${{ matrix.group }}']:
+              with urllib.request.urlopen(host+('' if name == 'index.html' else name), timeout=30) as f:
+                  assert f.url.startswith(host)
+                  data = f.read(300000)
+              if name.endswith('.html'):
+                  page = data.decode()
+                  assert expected[name] in page
+                  page = re.sub(r'<script>.*?</script>', '', page, flags=re.S).split('</html>')[0] + '</html>'
+                  assert page.count('<script') == 1 and '<script src="site.js" defer></script>' in page
+                  assert page.startswith('<!doctype html>') and '17250377' in page
+                  assert not re.search(r'<(?:iframe|form|style|input)|chatgpt.site|auth_token|__cf_|cloudflare',page,re.I)
+                  data=page.encode()
+              else:
+                  assert hashlib.sha256(data).hexdigest()==hashes[name]
+              object_id = hashlib.sha1(('blob %d'%len(data)).encode()+bytes(1)+data).hexdigest()
+              print('STATIC_FILE',name,len(data),object_id)
+              for offset in range(0,len(data),2400):
+                  print('PUBLIC_BLOB',name,offset,base64.b64encode(data[offset:offset+2400]).decode())
